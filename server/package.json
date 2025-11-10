@@ -1,0 +1,24 @@
+{
+  "name": "pedestrian-survey-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Pedestrian Intention Survey",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": ["survey", "express", "mongodb"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^8.0.0",
+    "cors": "^2.8.5",
+    "express-session": "^1.17.3",
+    "bcrypt": "^5.1.1",
+    "json2csv": "^6.0.0-alpha.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
