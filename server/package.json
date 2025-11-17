@@ -7,16 +7,22 @@
     "start": "node index.js",
     "dev": "nodemon index.js"
   },
-  "keywords": ["survey", "express", "mongodb"],
+  "keywords": [
+    "survey",
+    "express",
+    "mongodb"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "express": "^4.18.2",
-    "mongoose": "^8.0.0",
-    "cors": "^2.8.5",
-    "express-session": "^1.17.3",
     "bcrypt": "^5.1.1",
-    "json2csv": "^6.0.0-alpha.2"
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "json2csv": "^6.0.0-alpha.2",
+    "mongoose": "^8.0.0",
+    "react-select": "^5.10.2",
+    "react-select-country-list": "^2.2.3"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

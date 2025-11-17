@@ -20,6 +20,17 @@ export default function AdminDashboard() {
   const [responses, setResponses] = useState<SurveyData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // track theme by observing <html class="..."> for "dark"
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const update = () => setIsDark(document.documentElement.classList.contains("dark"));
+    update();
+    const obs = new MutationObserver(() => update());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+
   useEffect(() => {
     fetchResponses();
   }, []);
@@ -111,11 +122,15 @@ export default function AdminDashboard() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold">Admin Dashboard</h1>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <Button variant="outline" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Logout
             </Button>
+            <div className="flex items-center gap-1 bg-card/60 dark:bg-card/70 px-2 py-0.5 rounded-full shadow-sm hover:scale-105 transition-transform h-7">
+              <div className="w-6 h-6 flex items-center justify-center">
+                <ThemeToggle />
+              </div>
+            </div>
           </div>
         </div>
       </div>

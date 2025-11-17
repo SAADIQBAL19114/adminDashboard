@@ -76,7 +76,7 @@ app.post('/api/submit', async (req, res) => {
     // Check for duplicate email
     const existingResponse = await Response.findOne({ email: email.toLowerCase() });
     if (existingResponse) {
-      return res.status(400).json({ message: 'This email has already been used to submit a survey' });
+      return res.status(400).json({ message: 'This email has already been used to submit a survey.' });
     }
 
     // Validate all required fields
@@ -178,6 +178,26 @@ app.get('/api/download', isAuthenticated, async (req, res) => {
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Server is running' });
+});
+
+// Public endpoint to check if an email is already used
+app.post('/api/check-email', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (typeof email !== 'string') {
+      return res.status(400).json({ message: 'Email is required', exists: false });
+    }
+    const emailTrimmed = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailTrimmed)) {
+      return res.status(400).json({ message: 'Invalid email format', exists: false });
+    }
+    const existing = await Response.findOne({ email: emailTrimmed }).lean();
+    return res.json({ exists: Boolean(existing) });
+  } catch (err) {
+    console.error('Error checking email:', err);
+    return res.status(500).json({ message: 'Internal server error', exists: false });
+  }
 });
 
 app.listen(PORT, () => {

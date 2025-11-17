@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { DemographicForm } from "@/components/survey/DemographicForm";
 import { ScenarioQuestion } from "@/components/survey/ScenarioQuestion";
@@ -7,6 +7,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { DemographicData, ScenarioAnswers } from "@/types/survey";
 import { scenarioQuestions } from "@/data/surveyQuestions";
 import { toast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Home } from "lucide-react";
+// ...existing code...
 
 export default function Survey() {
   const navigate = useNavigate();
@@ -23,6 +26,17 @@ export default function Survey() {
     employed: "",
     license: "",
   });
+
+  // track theme by observing <html class="..."> for "dark"
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const update = () => setIsDark(document.documentElement.classList.contains("dark"));
+    update();
+    const obs = new MutationObserver(() => update());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
 
   const [scenarioAnswers, setScenarioAnswers] = useState<ScenarioAnswers>({
     q1: "",
@@ -87,6 +101,8 @@ export default function Survey() {
       toast({
         title: "Success!",
         description: "Your survey has been submitted successfully.",
+        // Make the toast popup itself green (not just text)
+        className: "bg-green-700 border-green-800 text-white dark:bg-green-900 dark:border-green-950",
       });
 
       navigate("/thank-you");
@@ -103,14 +119,34 @@ export default function Survey() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeToggle />
+      <div className="fixed top-4 left-4 z-50">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/")}
+          aria-label="Back to main page"
+          className="flex items-center gap-2 px-2 py-0.5 h-7"
+        >
+          <Home className="w-4 h-4 text-primary" />
+        </Button>
       </div>
 
-      <div className="container max-w-6xl mx-auto px-4 py-8 md:py-12">
+      {/* Theme toggle */}
+      <div className="fixed top-4 right-4 z-50">
+        <div className="flex items-center gap-1 bg-card/60 dark:bg-card/70 px-2 py-0.5 rounded-full shadow-sm hover:scale-105 transition-transform h-7">
+          <div className="w-6 h-6 flex items-center justify-center">
+            <ThemeToggle />
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">
+            {isDark ? "Light Mode" : "Dark Mode"}
+          </span>
+        </div>
+      </div>
+
+      <div className="container max-w-6xl mx-auto px-4 py-8 md:py-10">
         <div className="mb-8 md:mb-12">
-          <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 bg-gradient-primary bg-clip-text text-transparent">
-            Pedestrian Intention Survey
+          <h1 className="text-3xl md:text-5xl font-bold text-center mb-4 py-3 md:py-4 bg-gradient-primary bg-clip-text text-transparent">
+            Pedestrian Psychology Machine
           </h1>
           <p className="text-center text-muted-foreground text-lg max-w-2xl mx-auto mb-8">
             Help us understand pedestrian behavior in various traffic scenarios
@@ -128,8 +164,8 @@ export default function Survey() {
           ) : (
             <ScenarioQuestion
               question={currentQuestion}
-              value={scenarioAnswers[currentQuestion.id]}
-              onChange={(value) => handleScenarioChange(currentQuestion.id, value)}
+              value={scenarioAnswers[currentQuestion.id as keyof ScenarioAnswers]}
+              onChange={(value) => handleScenarioChange(currentQuestion.id as keyof ScenarioAnswers, value)}
               onPrevious={handlePrevious}
               onNext={currentStep === totalSteps - 1 ? handleSubmit : handleNext}
               isFirst={currentStep === 1}
@@ -141,3 +177,4 @@ export default function Survey() {
     </div>
   );
 }
+// ...existing code...

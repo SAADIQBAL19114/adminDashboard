@@ -4,25 +4,27 @@ export const scenarioQuestions: ScenarioQuestion[] = [
   {
     id: 'q1',
     label: 'You want to cross the road and you hear car sounds coming from road turn, would you',
-    image: '/unnamed.png',
+    image: '/1.png',
     choices: ['Cross', 'Wait']
   },
   {
     id: 'q2',
     label: 'You want to cross the road but you see a car driving slowly towards you, the crossing distance of the road is 3 meters, would you',
-    image: '/2.jpg',
+    // image: '/2.png',
+    video: '/video.mp4',
+    videoDuration: 6,
     choices: ['Cross', 'Wait']
   },
   {
     id: 'q3',
     label: 'You want to cross the empty road at nighttime while the pedestrian crosswalk is 3 minutes away from your location, would you',
-    image: '/3.jpg',
+    image: '/3.png',
     choices: ['Cross', 'Wait', 'Walk']
   },
   {
     id: 'q4',
     label: 'You want to cross the road, but the pedestrian traffic light is red, however, you are late for an important appointment and the street seems empty, would you',
-    image: '/4.jpg',
+    image: '/4.png',
     choices: ['Cross', 'Wait']
   },
   {
@@ -40,13 +42,13 @@ export const scenarioQuestions: ScenarioQuestion[] = [
   {
     id: 'q7',
     label: 'You want to cross the road, but the pedestrian traffic light is out of service and you see a car driving slowly towards you, would you',
-    image: '/7.jpg',
+    image: '/7.png',
     choices: ['Cross', 'Wait']
   },
   {
     id: 'q8',
     label: 'You want to cross the road, but the cars are stopped/slow moving due to heavy traffic, would you',
-    image: '/8.png',
+    image: '/8.jpg',
     choices: ['Cross', 'Wait']
   },
   {
@@ -70,7 +72,7 @@ export const scenarioQuestions: ScenarioQuestion[] = [
   {
     id: 'q12',
     label: 'You want to cross the road with your child and you see a car slowing down, would you',
-    image: '/12.png',
+    image: '/12.jpg',
     choices: ['Cross', 'Wait']
   }
 ];

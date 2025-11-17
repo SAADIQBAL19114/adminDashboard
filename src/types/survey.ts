@@ -26,12 +26,13 @@ export interface ScenarioAnswers {
   q12: string;
 }
 
-export interface SurveyData extends DemographicData, ScenarioAnswers {}
+export interface SurveyData extends DemographicData, ScenarioAnswers { }
 
 export interface ScenarioQuestion {
-  id: keyof ScenarioAnswers;
+  id: string;
   label: string;
-  image: string;
+  image?: string;
   video?: string;
+  videoDuration?: number;
   choices: string[];
 }

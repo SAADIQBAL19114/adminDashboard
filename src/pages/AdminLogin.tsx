@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,13 +6,24 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Lock } from "lucide-react";
+import { Lock, Home, ArrowLeft } from "lucide-react";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // track theme by observing <html class="..."> for "dark"
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const update = () => setIsDark(document.documentElement.classList.contains("dark"));
+    update();
+    const obs = new MutationObserver(() => update());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +63,28 @@ export default function AdminLogin() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="fixed top-4 right-4">
-        <ThemeToggle />
+      {/* Home button (left) */}
+      <div className="fixed top-4 left-4 z-50">
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          aria-label="Home"
+          className="flex items-center justify-center w-9 h-9 rounded-full bg-card/70 dark:bg-card/60 backdrop-blur-sm shadow-sm hover:scale-105 transition-transform ring-1 ring-transparent hover:ring-primary/25"
+        >
+          <Home className="w-4 h-4 text-primary" />
+        </button>
+      </div>
+
+      {/* Theme toggle */}
+      <div className="fixed top-4 right-4 z-50">
+        <div className="flex items-center gap-1 bg-card/60 dark:bg-card/70 px-2 py-0.5 rounded-full shadow-sm hover:scale-105 transition-transform h-7">
+          <div className="w-6 h-6 flex items-center justify-center">
+            <ThemeToggle />
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">
+            {isDark ? "Light Mode" : "Dark Mode"}
+          </span>
+        </div>
       </div>
 
       <Card className="w-full max-w-md">
@@ -68,7 +99,7 @@ export default function AdminLogin() {
             Enter your credentials to access the dashboard
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
@@ -96,6 +127,16 @@ export default function AdminLogin() {
               {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full text-primary"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4 text-primary" />
+            Back to Survey
+          </Button>
         </CardContent>
       </Card>
     </div>

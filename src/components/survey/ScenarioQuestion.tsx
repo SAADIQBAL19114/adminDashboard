@@ -3,7 +3,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScenarioQuestion as ScenarioQuestionType } from "@/types/survey";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface ScenarioQuestionProps {
   question: ScenarioQuestionType;
@@ -24,52 +24,71 @@ export function ScenarioQuestion({
   isFirst,
   isLast,
 }: ScenarioQuestionProps) {
-  const [imageError, setImageError] = useState(false);
+  const [showVideo, setShowVideo] = useState(!!question.video);
+
+  useEffect(() => {
+    // Reset visibility on question change
+    setShowVideo(!!question.video);
+  }, [question.id, question.video]);
+
+  useEffect(() => {
+    // Looping videos: keep showing; no auto-hide timer
+  }, [question.video]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="space-y-4">
-        <h2 className="text-2xl md:text-3xl font-bold text-foreground">
-          {question.label}
-        </h2>
-        
-        <div className="relative rounded-2xl overflow-hidden bg-muted aspect-video">
-          {!imageError ? (
+        {showVideo && question.video ? (
+          <video
+            src={question.video}
+            autoPlay
+            muted
+            playsInline
+            loop
+            // poster shows until video starts; uses image if provided
+            poster={question.image || undefined}
+            key={question.video}
+            className="w-full rounded-lg border-2 border-border"
+            style={{ maxHeight: "400px", objectFit: "cover" }}
+          />
+        ) : !showVideo && question.video ? (
+          // Show image fallback only after video ends, if image exists
+          question.image ? (
             <img
               src={question.image}
-              alt={`Scenario ${question.id}`}
-              className="w-full h-full object-cover"
-              onError={() => setImageError(true)}
+              alt={question.label}
+              className="w-full rounded-lg border-2 border-border"
             />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <p className="text-muted-foreground">Image placeholder for {question.id}</p>
-            </div>
-          )}
-        </div>
-
-        {question.video && (
-          <div className="relative rounded-2xl overflow-hidden bg-muted aspect-video">
-            <video
-              src={question.video}
-              controls
-              className="w-full h-full"
+          ) : null
+        ) : (
+          // Show image if no video
+          question.image && (
+            <img
+              src={question.image}
+              alt={question.label}
+              className="w-full rounded-lg border-2 border-border"
             />
-          </div>
+          )
         )}
       </div>
 
       <div className="space-y-6">
+        <h2 className="text-xl md:text-2xl font-semibold text-foreground">
+          {question.label}
+        </h2>
+
         <RadioGroup value={value} onValueChange={onChange} className="space-y-3">
           {question.choices.map((choice) => (
             <div
               key={choice}
               className="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary transition-colors cursor-pointer"
             >
-              <RadioGroupItem value={choice} id={`${question.id}-${choice}`} />
+              <div className="flex items-center justify-center w-6 h-6 flex-shrink-0">
+                <RadioGroupItem value={choice} id={`${question.id}-${choice}`} className="w-full h-full" />
+              </div>
               <Label
                 htmlFor={`${question.id}-${choice}`}
-                className="flex-1 cursor-pointer text-lg font-medium"
+                className="flex-1 cursor-pointer text-lg font-medium leading-6"
               >
                 {choice}
               </Label>
