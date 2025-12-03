@@ -10,7 +10,7 @@ export const scenarioQuestions: ScenarioQuestion[] = [
   {
     id: 'q2',
     label: 'You want to cross the road but you see a car driving slowly towards you, the crossing distance of the road is 3 meters, would you',
-    // image: '/2.png',
+    image: '/2.png',
     video: '/video.mp4',
     videoDuration: 6,
     choices: ['Cross', 'Wait']
@@ -30,7 +30,8 @@ export const scenarioQuestions: ScenarioQuestion[] = [
   {
     id: 'q5',
     label: 'You want to cross the road, but you see a speedy car coming from the end of the street, would you',
-    image: '/5.png',
+    video: '/video-2.mp4',
+    videoDuration: 6,
     choices: ['Cross', 'Wait']
   },
   {
@@ -43,12 +44,14 @@ export const scenarioQuestions: ScenarioQuestion[] = [
     id: 'q7',
     label: 'You want to cross the road, but the pedestrian traffic light is out of service and you see a car driving slowly towards you, would you',
     image: '/7.png',
+    video: '/video-3.mp4',
     choices: ['Cross', 'Wait']
   },
   {
     id: 'q8',
     label: 'You want to cross the road, but the cars are stopped/slow moving due to heavy traffic, would you',
     image: '/8.jpg',
+    video: '/video-4.mp4',
     choices: ['Cross', 'Wait']
   },
   {

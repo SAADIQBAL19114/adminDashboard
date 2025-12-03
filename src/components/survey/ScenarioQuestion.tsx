@@ -3,7 +3,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScenarioQuestion as ScenarioQuestionType } from "@/types/survey";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 interface ScenarioQuestionProps {
   question: ScenarioQuestionType;
@@ -25,6 +25,7 @@ export function ScenarioQuestion({
   isLast,
 }: ScenarioQuestionProps) {
   const [showVideo, setShowVideo] = useState(!!question.video);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // Reset visibility on question change
@@ -32,11 +33,95 @@ export function ScenarioQuestion({
   }, [question.id, question.video]);
 
   useEffect(() => {
+    // Scroll the top of the media (image or video) to the very top of the viewport
+    if (containerRef.current) {
+      const media = containerRef.current.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
+      if (media) {
+        const scrollFn = () => {
+          try {
+            // Prefer element-level scrolling so the browser aligns the element correctly
+            media.scrollIntoView({ behavior: "smooth", block: "start" });
+          } catch (e) {
+            // Fallback to window scroll calculation
+            const rect = media.getBoundingClientRect();
+            const top = window.scrollY + rect.top;
+            try {
+              window.scrollTo({ top, behavior: "smooth" });
+            } catch (err) {
+              window.scrollTo(0, top);
+            }
+          }
+        };
+
+        // If the media is an image that hasn't loaded yet, wait for load event
+        if (media.tagName.toLowerCase() === "img") {
+          const img = media as HTMLImageElement;
+          if (!img.complete) {
+            const onLoad = () => {
+              scrollFn();
+              img.removeEventListener("load", onLoad);
+            };
+            img.addEventListener("load", onLoad);
+            // safety-net in case load event doesn't fire promptly
+            setTimeout(scrollFn, 300);
+          } else {
+            // use rAF to ensure layout is stable
+            if (typeof requestAnimationFrame !== "undefined") {
+              requestAnimationFrame(() => requestAnimationFrame(scrollFn));
+              setTimeout(scrollFn, 150);
+            } else {
+              setTimeout(scrollFn, 50);
+            }
+          }
+        } else {
+          // video or other media — scroll after layout settles
+          if (typeof requestAnimationFrame !== "undefined") {
+            requestAnimationFrame(() => requestAnimationFrame(scrollFn));
+            setTimeout(scrollFn, 150);
+          } else {
+            setTimeout(scrollFn, 50);
+          }
+        }
+      } else {
+        // fallback to scrolling the container to top if no media found
+        try {
+          containerRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        } catch (e) {
+          containerRef.current.scrollIntoView();
+        }
+      }
+    }
+  }, [question.id]);
+
+  useEffect(() => {
+    // Additional retry for specific questions (e.g., q6) where timing/layout may still cause
+    // the initial scroll to miss. This re-attempts scrolling after a short delay.
+    if (!containerRef.current) return;
+    if (question.id === "q6") {
+      const retry = () => {
+        const media = containerRef.current?.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
+        if (media) {
+          try {
+            media.scrollIntoView({ behavior: "smooth", block: "start" });
+          } catch (e) {
+            const rect = media.getBoundingClientRect();
+            const top = window.scrollY + rect.top;
+            window.scrollTo({ top, behavior: "smooth" });
+          }
+        }
+      };
+
+      const t = setTimeout(retry, 350);
+      return () => clearTimeout(t);
+    }
+  }, [question.id]);
+
+  useEffect(() => {
     // Looping videos: keep showing; no auto-hide timer
   }, [question.video]);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div ref={containerRef} className="max-w-4xl mx-auto space-y-8">
       <div className="space-y-4">
         {showVideo && question.video ? (
           <video
