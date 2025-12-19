@@ -12,8 +12,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Download, LogOut, Users } from "lucide-react";
+import { Download, LogOut, Users, Filter } from "lucide-react";
 import { SurveyData } from "@/types/survey";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -44,6 +46,20 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [responses, setResponses] = useState<SurveyData[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Chart filter state - all charts visible by default
+  const [chartFilters, setChartFilters] = useState({
+    marital: true,
+    gender: true,
+    age: true,
+    education: true,
+    employment: true,
+    license: true,
+    residence: true,
+    origin: true,
+    children: true,
+    responseTrend: true,
+  });
 
   // track theme by observing <html class="..."> for "dark"
   const [isDark, setIsDark] = useState(false);
@@ -371,7 +387,31 @@ export default function AdminDashboard() {
       return acc;
     }, {} as Record<string, number>);
 
-    // 7. Cross vs Wait vs Walk vs Look Trend Across Questions
+    // 7. Country of Residency
+    const residenceDataRaw = responses.reduce((acc, r) => {
+      if (r.residence) {
+        acc[r.residence] = (acc[r.residence] || 0) + 1;
+      }
+      return acc;
+    }, {} as Record<string, number>);
+
+    // 8. Country of Origin
+    const originDataRaw = responses.reduce((acc, r) => {
+      if (r.origin) {
+        acc[r.origin] = (acc[r.origin] || 0) + 1;
+      }
+      return acc;
+    }, {} as Record<string, number>);
+
+    // 9. Children
+    const childrenDataRaw = responses.reduce((acc, r) => {
+      if (r.children) {
+        acc[r.children] = (acc[r.children] || 0) + 1;
+      }
+      return acc;
+    }, {} as Record<string, number>);
+
+    // 10. Cross vs Wait vs Walk vs Look Trend Across Questions
     const crossWaitTrend = Array.from({ length: 12 }, (_, i) => {
       const qKey = `q${i + 1}` as keyof SurveyData;
       const crossCount = responses.filter((r) => {
@@ -400,27 +440,50 @@ export default function AdminDashboard() {
       employment: processChartData(employmentDataRaw, 'employment'),
       license: processChartData(licenseDataRaw, 'license'),
       marital: processChartData(maritalDataRaw, 'marital'),
+      residence: processChartData(residenceDataRaw, 'default'),
+      origin: processChartData(originDataRaw, 'default'),
+      children: processChartData(childrenDataRaw, 'default'),
       crossWaitTrend,
     };
   }, [responses]);
 
+  // Helper to generate distinct colors for many items (e.g., countries)
+  const generateDistinctColors = (count: number) => {
+    const colorPalette: string[] = [];
+    const hueStep = 360 / count;
+    
+    for (let i = 0; i < count; i++) {
+      const hue = (i * hueStep) % 360;
+      // Vary saturation and lightness for better distinction
+      const saturation = 60 + (i % 3) * 15; // 60-90%
+      const lightness = 45 + (i % 4) * 10; // 45-75%
+      colorPalette.push(`hsl(${hue} ${saturation}% ${lightness}%)`);
+    }
+    
+    return colorPalette;
+  };
+
   // Helper to create pie chart data (data is already sorted)
-  const createPieData = (data: Record<string, number>, label: string) => {
+  const createPieData = (data: Record<string, number>, label: string, useDistinctColors = false) => {
     const labels = Object.keys(data);
     const values = Object.values(data);
+    const backgroundColor = useDistinctColors 
+      ? generateDistinctColors(labels.length)
+      : [
+          colors.primary,
+          colors.secondary,
+          colors.accent,
+          "hsl(160 60% 45%)",
+          "hsl(148 55% 40%)",
+        ].slice(0, labels.length);
+    
     return {
       labels,
       datasets: [
         {
           label,
           data: values,
-          backgroundColor: [
-            colors.primary,
-            colors.secondary,
-            colors.accent,
-            "hsl(160 60% 45%)",
-            "hsl(148 55% 40%)",
-          ].slice(0, labels.length),
+          backgroundColor,
           borderColor: colors.border,
           borderWidth: 2,
         },
@@ -482,6 +545,184 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
+        {/* Chart Filters */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-5 w-5" />
+                Chart Filters
+              </CardTitle>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setChartFilters({
+                      marital: true,
+                      gender: true,
+                      age: true,
+                      education: true,
+                      employment: true,
+                      license: true,
+                      residence: true,
+                      origin: true,
+                      children: true,
+                      responseTrend: true,
+                    });
+                  }}
+                >
+                  Select All
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setChartFilters({
+                      marital: false,
+                      gender: false,
+                      age: false,
+                      education: false,
+                      employment: false,
+                      license: false,
+                      residence: false,
+                      origin: false,
+                      children: false,
+                      responseTrend: false,
+                    });
+                  }}
+                >
+                  Deselect All
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-marital"
+                  checked={chartFilters.marital}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, marital: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-marital" className="cursor-pointer">
+                  Marital Status
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-gender"
+                  checked={chartFilters.gender}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, gender: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-gender" className="cursor-pointer">
+                  Gender
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-age"
+                  checked={chartFilters.age}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, age: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-age" className="cursor-pointer">
+                  Age
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-education"
+                  checked={chartFilters.education}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, education: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-education" className="cursor-pointer">
+                  Education
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-employment"
+                  checked={chartFilters.employment}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, employment: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-employment" className="cursor-pointer">
+                  Employment
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-license"
+                  checked={chartFilters.license}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, license: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-license" className="cursor-pointer">
+                  License
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-residence"
+                  checked={chartFilters.residence}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, residence: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-residence" className="cursor-pointer">
+                  Country of Residency
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-origin"
+                  checked={chartFilters.origin}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, origin: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-origin" className="cursor-pointer">
+                  Country of Origin
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-children"
+                  checked={chartFilters.children}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, children: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-children" className="cursor-pointer">
+                  Children
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-responseTrend"
+                  checked={chartFilters.responseTrend}
+                  onCheckedChange={(checked) =>
+                    setChartFilters((prev) => ({ ...prev, responseTrend: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="filter-responseTrend" className="cursor-pointer">
+                  Response Trend
+                </Label>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Charts Section */}
         {loading ? (
           <div className="text-center py-8">Loading responses...</div>
@@ -494,6 +735,7 @@ export default function AdminDashboard() {
             {/* Overall Response Analysis */}
             <div className="grid gap-6 mb-8 md:grid-cols-2 lg:grid-cols-3">
               {/* Chart 1: Marital Status */}
+              {chartFilters.marital && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Marital Status</CardTitle>
@@ -516,8 +758,10 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Chart 2: Gender Distribution */}
+              {chartFilters.gender && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Gender Distribution</CardTitle>
@@ -540,8 +784,10 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Chart 3: Age Distribution */}
+              {chartFilters.age && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Age Distribution</CardTitle>
@@ -563,8 +809,10 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Chart 4: Education Distribution */}
+              {chartFilters.education && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Education Level</CardTitle>
@@ -586,8 +834,10 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Chart 5: Employment Status */}
+              {chartFilters.employment && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Employment Status</CardTitle>
@@ -610,8 +860,10 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
               {/* Chart 6: License Status */}
+              {chartFilters.license && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">License Status</CardTitle>
@@ -634,58 +886,145 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              )}
+
+              {/* Chart 7: Children */}
+              {chartFilters.children && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Children</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-[300px]">
+                    <Bar
+                      data={createBarData(chartData.children, "Children")}
+                      options={{
+                        ...chartOptions,
+                        plugins: {
+                          ...chartOptions.plugins,
+                          legend: {
+                            display: false,
+                          },
+                        },
+                      }}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              )}
+
+              {/* Chart 8: Country of Residency */}
+              {chartFilters.residence && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Country of Residency</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-[300px]">
+                    <Pie
+                      data={createPieData(chartData.residence, "Residency", true)}
+                      options={{
+                        ...chartOptions,
+                        plugins: {
+                          ...chartOptions.plugins,
+                          legend: {
+                            ...chartOptions.plugins.legend,
+                            position: "bottom",
+                          },
+                        },
+                      }}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              )}
+
+              {/* Chart 9: Country of Origin */}
+              {chartFilters.origin && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Country of Origin</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-[300px]">
+                    <Pie
+                      data={createPieData(chartData.origin, "Origin", true)}
+                      options={{
+                        ...chartOptions,
+                        plugins: {
+                          ...chartOptions.plugins,
+                          legend: {
+                            ...chartOptions.plugins.legend,
+                            position: "bottom",
+                          },
+                        },
+                      }}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              )}
+
+              
             </div>
 
             {/* Cross vs Wait vs Walk vs Look Trend Across All Questions */}
+            {chartFilters.responseTrend && (
             <Card className="mb-8">
               <CardHeader>
                 <CardTitle>Response Trend Across All Questions</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="h-[400px]">
-                  <Line
+                  <Bar
                     data={{
                       labels: Array.from({ length: 12 }, (_, i) => `Q${i + 1}`),
                       datasets: [
                         {
                           label: "Cross",
                           data: chartData.crossWaitTrend.map((d) => d.cross),
+                          backgroundColor: colors.primary,
                           borderColor: colors.primary,
-                          backgroundColor: colors.primary + "40",
-                          tension: 0.4,
-                          fill: true,
+                          borderWidth: 1,
                         },
                         {
                           label: "Wait",
                           data: chartData.crossWaitTrend.map((d) => d.wait),
+                          backgroundColor: colors.secondary,
                           borderColor: colors.secondary,
-                          backgroundColor: colors.secondary + "40",
-                          tension: 0.4,
-                          fill: true,
+                          borderWidth: 1,
                         },
                         {
                           label: "Walk",
                           data: chartData.crossWaitTrend.map((d) => d.walk),
+                          backgroundColor: "hsl(280 70% 50%)",
                           borderColor: "hsl(280 70% 50%)",
-                          backgroundColor: "hsl(280 70% 50% / 0.4)",
-                          tension: 0.4,
-                          fill: true,
+                          borderWidth: 1,
                         },
                         {
                           label: "Look",
                           data: chartData.crossWaitTrend.map((d) => d.look),
+                          backgroundColor: "hsl(160 60% 45%)",
                           borderColor: "hsl(160 60% 45%)",
-                          backgroundColor: "hsl(160 60% 45% / 0.4)",
-                          tension: 0.4,
-                          fill: true,
+                          borderWidth: 1,
                         },
                       ],
                     }}
-                    options={chartOptions}
+                    options={{
+                      ...chartOptions,
+                      plugins: {
+                        ...chartOptions.plugins,
+                        legend: {
+                          ...chartOptions.plugins.legend,
+                          position: "bottom",
+                        },
+                      },
+                    }}
                   />
                 </div>
               </CardContent>
             </Card>
+            )}
 
           </>
         ) : null}

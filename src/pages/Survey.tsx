@@ -103,6 +103,9 @@ export default function Survey() {
         className: "bg-green-700 border-green-800 text-white dark:bg-green-900 dark:border-green-950",
       });
 
+      // Save survey data to localStorage for display on thank you page
+      localStorage.setItem("lastSurveyResponse", JSON.stringify(surveyData));
+
       navigate("/thank-you");
     } catch (error) {
       toast({
