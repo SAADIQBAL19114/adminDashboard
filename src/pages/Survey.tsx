@@ -83,7 +83,7 @@ export default function Survey() {
       };
 
       // TODO: Replace with actual API endpoint
-      const response = await fetch("http://localhost:5001/api/submit", {
+      const response = await fetch("http://localhost:5000/api/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

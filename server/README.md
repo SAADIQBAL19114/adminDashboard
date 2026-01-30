@@ -23,7 +23,7 @@ Or for development with auto-reload:
 npm run dev
 ```
 
-The server will start on `http://localhost:5001`
+The server will start on `http://localhost:5000`
 
 ## API Endpoints
 
@@ -81,7 +81,7 @@ mongodb://ppm:A761_h827-ah5@141.24.208.32:27027/ppm?authSource=admin
 
 2. In a new terminal, start the frontend (it runs on port 8080 by default)
 
-3. The frontend will make API calls to `http://localhost:5001`
+3. The frontend will make API calls to `http://localhost:5000`
 
 ## CORS Configuration
 

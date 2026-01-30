@@ -85,7 +85,7 @@ export default function AdminDashboard() {
   const fetchResponses = async () => {
     try {
       // TODO: Replace with actual API endpoint
-      const response = await fetch("http://localhost:5001/api/responses", {
+      const response = await fetch("http://localhost:5000/api/responses", {
         credentials: "include",
       });
 
@@ -109,7 +109,7 @@ export default function AdminDashboard() {
   const handleDownload = async () => {
     try {
       // TODO: Replace with actual API endpoint
-      const response = await fetch("http://localhost:5001/api/download", {
+      const response = await fetch("http://localhost:5000/api/download", {
         credentials: "include",
       });
 
@@ -143,7 +143,7 @@ export default function AdminDashboard() {
   const handleLogout = async () => {
     try {
       // TODO: Replace with actual API endpoint
-      await fetch("http://localhost:5001/api/admin/logout", {
+      await fetch("http://localhost:5000/api/admin/logout", {
         method: "POST",
         credentials: "include",
       });

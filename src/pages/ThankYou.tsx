@@ -57,7 +57,7 @@ export default function ThankYou() {
     // Fetch all responses from API
     const fetchAllResponses = async () => {
       try {
-        const response = await fetch("http://localhost:5001/api/responses", {
+        const response = await fetch("http://localhost:5000/api/responses", {
           credentials: "include",
         });
 
