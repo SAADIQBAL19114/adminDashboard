@@ -45,8 +45,8 @@ const Index = () => {
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
             Help us understand pedestrian behavior in various traffic scenarios to improve road safety.
           </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+          <div className="flex justify-center mt-8 gap-8">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
             <Button
               size="lg"
               onClick={() => navigate("/survey")}
@@ -65,6 +65,27 @@ const Index = () => {
               Admin Login
             </Button>
           </div>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+            <Button
+  size="lg"
+  onClick={() => (window.location.href = "https://videorecorderapp.netlify.app/")}
+  className="text-lg px-12 sm:px-16 w-full sm:w-auto md:w-72"
+>
+  Video Recorder
+</Button>
+
+            {/* Admin button kept in the code for functionality but hidden from UI */}
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate("/admin/login")}
+              className="text-lg px-8 hidden"
+            >
+              Admin Login
+            </Button>
+          </div>
+          </div>
+          
 
           <div className="grid md:grid-cols-3 gap-8 pt-16">
             <div className="space-y-4 p-6 rounded-2xl bg-card shadow-sm">
