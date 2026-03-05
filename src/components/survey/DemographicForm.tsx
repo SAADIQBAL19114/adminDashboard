@@ -122,7 +122,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
     }
     // Check email duplication against server before continuing
     try {
-      const resp = await fetch("http://localhost:5000/api/check-email", {
+      const resp = await fetch("http://localhost:5001/api/check-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: data.email }),

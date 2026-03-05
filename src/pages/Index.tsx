@@ -66,9 +66,9 @@ const Index = () => {
             </Button>
           </div>
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
-            <Button
+<Button
   size="lg"
-  onClick={() => (window.location.href = "https://videorecorderapp.netlify.app/")}
+  onClick={() => navigate("/video-recorder")}
   className="text-lg px-12 sm:px-16 w-full sm:w-auto md:w-72"
 >
   Video Recorder

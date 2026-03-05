@@ -29,7 +29,7 @@ ChartJS.register(
 export default function ThankYou() {
   const navigate = useNavigate();
   const [surveyData, setSurveyData] = useState<SurveyData | null>(null);
-  const [allResponses, setAllResponses] = useState<SurveyData[]>([]);
+  const [responseStats, setResponseStats] = useState<Record<string, { Cross: number; Wait: number; Walk: number; Look: number }> | null>(null);
   const [loading, setLoading] = useState(true);
   const [isDark, setIsDark] = useState(false);
 
@@ -54,25 +54,23 @@ export default function ThankYou() {
       }
     }
 
-    // Fetch all responses from API
-    const fetchAllResponses = async () => {
+    // Fetch aggregated response statistics from API
+    const fetchResponseStats = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/responses", {
-          credentials: "include",
-        });
+        const response = await fetch("http://localhost:5001/api/responses/stats");
 
         if (response.ok) {
           const data = await response.json();
-          setAllResponses(data);
+          setResponseStats(data.byQuestion || null);
         }
       } catch (error) {
-        console.error("Error fetching responses:", error);
+        console.error("Error fetching response stats:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchAllResponses();
+    fetchResponseStats();
   }, []);
 
   // Get theme-aware colors
@@ -153,26 +151,16 @@ export default function ThankYou() {
       return surveyData[qKey] as string;
     });
 
-    // Calculate total responses across all users
+    // Calculate total responses across all users from aggregated stats
     const totalTrend = Array.from({ length: 12 }, (_, i) => {
       const qKey = `q${i + 1}` as keyof SurveyData;
-      const crossCount = allResponses.filter((r) => {
-        const answer = r[qKey] as string;
-        return answer && answer === "Cross";
-      }).length;
-      const waitCount = allResponses.filter((r) => {
-        const answer = r[qKey] as string;
-        return answer && answer === "Wait";
-      }).length;
-      const walkCount = allResponses.filter((r) => {
-        const answer = r[qKey] as string;
-        return answer && answer === "Walk";
-      }).length;
-      const lookCount = allResponses.filter((r) => {
-        const answer = r[qKey] as string;
-        return answer && answer === "Look";
-      }).length;
-      return { cross: crossCount, wait: waitCount, walk: walkCount, look: lookCount };
+      const stats = responseStats?.[qKey as string];
+      return {
+        cross: stats?.Cross || 0,
+        wait: stats?.Wait || 0,
+        walk: stats?.Walk || 0,
+        look: stats?.Look || 0,
+      };
     });
 
     // User's response data (1 if selected, 0 if not)
@@ -200,7 +188,7 @@ export default function ThankYou() {
       totalWalkData,
       totalLookData,
     };
-  }, [surveyData, allResponses]);
+  }, [surveyData, responseStats]);
 
   return (
     <div className="min-h-screen bg-background p-4">

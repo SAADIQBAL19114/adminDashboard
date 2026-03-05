@@ -4,10 +4,17 @@ const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
 const { Parser } = require('json2csv');
+const path = require('path');
+require('dotenv').config();
 const Response = require('./models/Response');
+const videoRoutes = require('./video/routes/video');
+const videoUserRoutes = require('./video/routes/user');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
+const frontendDistPath = path.resolve(__dirname, '..', 'dist');
+global.activeUploads = 0;
+global.MAX_CONCURRENT_UPLOADS = 5;
 
 // MongoDB connection
 const MONGO_URI = 'mongodb://ppm:A761_h827-ah5@141.24.208.32:27027/ppm?authSource=admin';
@@ -20,11 +27,21 @@ mongoose.connect(MONGO_URI, {
   .catch(err => console.error('❌ MongoDB connection error:', err));
 
 // Middleware
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+  : ['http://localhost:8080', 'http://localhost:5173', 'http://127.0.0.1:5173'];
+
 app.use(cors({
-  origin: 'http://localhost:8080',
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true
 }));
 app.use(express.json());
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use(session({
   secret: 'pedestrian-survey-secret-key-change-in-production',
   resave: false,
@@ -148,6 +165,41 @@ app.get('/api/responses', isAuthenticated, async (req, res) => {
   }
 });
 
+// Public aggregated response statistics for Thank You page chart
+app.get('/api/responses/stats', async (_req, res) => {
+  try {
+    const responses = await Response.find({}, {
+      q1: 1, q2: 1, q3: 1, q4: 1, q5: 1, q6: 1,
+      q7: 1, q8: 1, q9: 1, q10: 1, q11: 1, q12: 1,
+      _id: 0
+    }).lean();
+
+    const questionKeys = Array.from({ length: 12 }, (_, i) => `q${i + 1}`);
+    const makeBucket = () => ({ Cross: 0, Wait: 0, Walk: 0, Look: 0 });
+    const byQuestion = questionKeys.reduce((acc, key) => {
+      acc[key] = makeBucket();
+      return acc;
+    }, {});
+
+    for (const response of responses) {
+      for (const key of questionKeys) {
+        const value = response[key];
+        if (value && byQuestion[key][value] !== undefined) {
+          byQuestion[key][value] += 1;
+        }
+      }
+    }
+
+    return res.json({
+      totalResponses: responses.length,
+      byQuestion
+    });
+  } catch (error) {
+    console.error('Error fetching response stats:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
 // Download CSV (admin only)
 app.get('/api/download', isAuthenticated, async (req, res) => {
   try {
@@ -180,6 +232,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Server is running' });
 });
 
+// Video recorder routes
+app.use('/api/video/videos', videoRoutes);
+app.use('/api/video/users', videoUserRoutes);
+app.get('/api/video/server-status', (_req, res) => {
+  res.json({ status: 'available' });
+});
+
 // Public endpoint to check if an email is already used
 app.post('/api/check-email', async (req, res) => {
   try {
@@ -198,6 +257,12 @@ app.post('/api/check-email', async (req, res) => {
     console.error('Error checking email:', err);
     return res.status(500).json({ message: 'Internal server error', exists: false });
   }
+});
+
+app.use(express.static(frontendDistPath));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  return res.sendFile(path.join(frontendDistPath, 'index.html'));
 });
 
 app.listen(PORT, () => {

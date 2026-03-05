@@ -222,7 +222,7 @@ npm run preview
 
 #### Environment Configuration
 
-The frontend expects the backend API at `http://localhost:5000`. If your backend runs on a different port, update the API endpoints in:
+The frontend expects the backend API at `http://localhost:5001`. If your backend runs on a different port, update the API endpoints in:
 - `src/pages/AdminDashboard.tsx` (line 88)
 - `src/pages/ThankYou.tsx` (line 60)
 - `src/pages/Survey.tsx` (line 86)
@@ -263,7 +263,7 @@ npm run dev
 # Production mode
 npm start
 
-# Server runs on http://localhost:5000
+# Server runs on http://localhost:5001
 ```
 
 #### Server Endpoints
