@@ -23,11 +23,12 @@ npm start
 
 Set these on the server before `npm start`:
 
-- `PORT` (optional, default `5001`)
-- `CORS_ORIGINS` (optional, comma-separated)
-- `CLOUDINARY_CLOUD_NAME`
-- `CLOUDINARY_API_KEY`
-- `CLOUDINARY_API_SECRET`
+MONGODB_URI=mongodb+srv://infohasanbyte_db_user:hassan123@cluster0.jbyvzrj.mongodb.net/video
+CLOUDINARY_CLOUD_NAME=dikmbwdmc
+CLOUDINARY_API_KEY=628457899745389
+CLOUDINARY_API_SECRET=bFKyiZuLWRRZ5McM713miGYTq5M
+PORT=5001 or any avilable PORT
+CORS_ORIGINS=complete website domain eg: https://website.com
 
 ## Notes
 
