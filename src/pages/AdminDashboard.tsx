@@ -12,7 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Download, LogOut, Users, Filter } from "lucide-react";
+import { Download, LogOut, Users, Filter, Video } from "lucide-react";
 import { SurveyData } from "@/types/survey";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -161,6 +161,10 @@ export default function AdminDashboard() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleGoToVideos = () => {
+    navigate("/video-recorder/videos");
   };
 
   // Get theme-aware colors
@@ -516,6 +520,10 @@ export default function AdminDashboard() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold">Admin Dashboard</h1>
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleGoToVideos}>
+              <Video className="mr-2 h-4 w-4" />
+              Videos
+            </Button>
             <Button variant="outline" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Logout
