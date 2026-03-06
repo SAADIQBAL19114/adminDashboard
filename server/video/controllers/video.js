@@ -118,6 +118,11 @@ const handleSaveVideoRecording = async (req, res) => {
     }
 
     await logEvent(userId, 'failed', msg);
+
+    if (error.code === 'CLOUDINARY_NOT_CONFIGURED') {
+      return res.status(500).json({ message: msg });
+    }
+
     return res.status(400).json({ message: msg });
   } finally {
     if (global.activeUploads > 0) global.activeUploads -= 1;

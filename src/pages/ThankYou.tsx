@@ -57,7 +57,7 @@ export default function ThankYou() {
     // Fetch aggregated response statistics from API
     const fetchResponseStats = async () => {
       try {
-        const response = await fetch("http://localhost:5001/api/responses/stats");
+        const response = await fetch("/api/responses/stats");
 
         if (response.ok) {
           const data = await response.json();

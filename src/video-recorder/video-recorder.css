@@ -23,6 +23,19 @@
   box-sizing: border-box;
 }
 
+/* Home page layout for /video-recorder */
+.app {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 120px 24px 64px;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
 /* ======================================= */
 /* TEXT & HEADINGS */
 /* ======================================= */
@@ -681,6 +694,10 @@
 
 /* Mobile devices (up to 768px) */
 @media screen and (max-width: 768px) {
+  .app {
+    justify-content: flex-start;
+    padding: 90px 16px 40px;
+  }
 
   /* Top bar responsive adjustments */
   .top-back-btn {

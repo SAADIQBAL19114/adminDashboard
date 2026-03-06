@@ -5,7 +5,9 @@ const session = require('express-session');
 const bcrypt = require('bcrypt');
 const { Parser } = require('json2csv');
 const path = require('path');
-require('dotenv').config();
+const dotenv = require('dotenv');
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 const Response = require('./models/Response');
 const videoRoutes = require('./video/routes/video');
 const videoUserRoutes = require('./video/routes/user');
@@ -27,13 +29,30 @@ mongoose.connect(MONGO_URI, {
   .catch(err => console.error('❌ MongoDB connection error:', err));
 
 // Middleware
-const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-  : ['http://localhost:8080', 'http://localhost:5173', 'http://127.0.0.1:5173'];
+const normalizeOrigin = (origin) => origin.replace(/\/+$/, '');
+
+const envAllowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map((o) => normalizeOrigin(o.trim())).filter(Boolean)
+  : [];
+
+const defaultAllowedOrigins = [
+  'http://localhost:8080',
+  'http://localhost:5173',
+  'http://localhost:5001',
+  'http://127.0.0.1:8080',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5001',
+];
+
+const allowedOrigins = envAllowedOrigins.length > 0 ? envAllowedOrigins : defaultAllowedOrigins;
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin) {
+      return callback(null, true);
+    }
+    const normalized = normalizeOrigin(origin);
+    if (allowedOrigins.includes(normalized)) {
       return callback(null, true);
     }
     return callback(new Error('Not allowed by CORS'));

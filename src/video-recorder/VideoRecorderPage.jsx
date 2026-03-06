@@ -518,6 +518,19 @@ const App = () => {
     setAskSave(false);
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+
+    setUser(null);
+    setShowCamera(false);
+    setShowCameraSelector(false);
+    setAskSave(false);
+
+    showToast("You logged out successfully", 3000);
+    navigate("/video-recorder", { replace: true });
+  };
+
   return (
     <div className="video-recorder-shell">
       {(toastMessage || uploading) && (
@@ -739,14 +752,7 @@ const App = () => {
                   </span>
                   <button
                     className="logout-btn"
-                    onClick={() => {
-                      showToast("You logged out successfully", 4000);
-                      localStorage.removeItem("user");
-                      localStorage.removeItem("token");
-                      setTimeout(() => {
-                        navigate("/video-recorder");
-                      }, 2500);
-                    }}
+                    onClick={handleLogout}
                   >
                     Logout
                   </button>
@@ -778,27 +784,11 @@ const App = () => {
                 <source src="/bg.mp4" type="video/mp4" />
               </video>
 
-              <p className="main-quote" style={{
-                textAlign: 'center',
-                fontSize: '2.0rem',
-                color: '#fff',
-                fontWeight: '300',
-                marginBottom: '140px',
-                textShadow: '2px 2px 8px rgba(0,0,0,0.7)'
-              }}>
+              <p className="main-quote">
                 In every crosswalk, your decisions shape your safety. Learn, predict, act.
               </p>
 
               <h1 className="main-title glow">Video Recorder</h1>
-
-              <div style={{
-                position: "absolute",
-                top: "40px",
-                left: "20px",
-                fontSize: "12px",
-                padding: "4px 8px"
-              }}>
-              </div>
 
               <div className="btn-grp slide-up">
                 {/*Open Camera Button */}
@@ -844,7 +834,7 @@ const App = () => {
           path="videos" element={<VideosPage videos={videos} showToast={showToast} />}
         />
         <Route
-          path="pending" element={<PendingVideosPage showToast={showToast} fetchVideos={fetchVideos} />}
+          path="pending" element={<PendingVideosPage showToast={showToast} fetchVideos={fetchVideos} onLogout={handleLogout} />}
         />
       </Routes>
 

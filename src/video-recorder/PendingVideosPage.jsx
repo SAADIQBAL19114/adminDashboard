@@ -3,7 +3,7 @@ import localforage from "localforage";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-const PendingVideosPage = ({ showToast, fetchVideos }) => {
+const PendingVideosPage = ({ showToast, fetchVideos, onLogout }) => {
     const [pendingVideos, setPendingVideos] = useState([]);
     const [uploadingId, setUploadingId] = useState(null);
     const navigate = useNavigate();
@@ -76,15 +76,7 @@ const PendingVideosPage = ({ showToast, fetchVideos }) => {
                     </span>
                     <button
                         className="logout-btn"
-                        onClick={() => {
-                            showToast("You logged out successfully", 4000);
-                            localStorage.removeItem("user");
-                            localStorage.removeItem("token");
-
-                            setTimeout(() => {
-                                navigate("/video-recorder");
-                            }, 2500);
-                        }}
+                        onClick={onLogout}
                     >
                         Logout
                     </button>
