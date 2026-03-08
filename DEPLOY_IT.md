@@ -23,13 +23,15 @@ npm start
 
 Set these on the server before `npm start`:
 
+
+```bash
 MONGODB_URI=mongodb+srv://infohasanbyte_db_user:hassan123@cluster0.jbyvzrj.mongodb.net/video
 CLOUDINARY_CLOUD_NAME=dikmbwdmc
 CLOUDINARY_API_KEY=628457899745389
 CLOUDINARY_API_SECRET=bFKyiZuLWRRZ5McM713miGYTq5M
 PORT=5001 or any avilable PORT
-CORS_ORIGINS=complete website domain eg: https://website.com
-
+CORS_ORIGINS=eg: https://website.com
+```
 ## Notes
 
 - Video upload temp files are stored in `server/uploads/`.
