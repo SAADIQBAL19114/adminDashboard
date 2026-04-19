@@ -12,10 +12,28 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Download, LogOut, Users, Filter, Video } from "lucide-react";
+import { Download, LogOut, Users, Filter, Video, ShieldCheck, Trash2 } from "lucide-react";
 import { SurveyData } from "@/types/survey";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type Role = "user" | "moderator" | "admin";
+
+interface ManagedUser {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  createdAt: string;
+}
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -28,7 +46,7 @@ import {
   PointElement,
   LineElement,
 } from "chart.js";
-import { Bar, Pie, Doughnut, Line } from "react-chartjs-2";
+import { Bar, Pie, Doughnut } from "react-chartjs-2";
 
 ChartJS.register(
   CategoryScale,
@@ -46,6 +64,10 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [responses, setResponses] = useState<SurveyData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"dashboard" | "users">("dashboard");
+  const [currentUser, setCurrentUser] = useState<ManagedUser | null>(null);
+  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [pendingRoles, setPendingRoles] = useState<Record<string, Role>>({});
 
   // Chart filter state - all charts visible by default
   const [chartFilters, setChartFilters] = useState({
@@ -73,8 +95,68 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
+    fetchCurrentUser();
     fetchResponses();
   }, []);
+
+  const fetchCurrentUser = async () => {
+    try {
+      const res = await fetch("/api/admin/me", { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrentUser(data);
+      }
+    } catch (_) {}
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const res = await fetch("/api/admin/users", { credentials: "include" });
+      if (!res.ok) throw new Error();
+      const data: ManagedUser[] = await res.json();
+      setUsers(data);
+      const initial: Record<string, Role> = {};
+      data.forEach(u => { initial[u._id] = u.role as Role; });
+      setPendingRoles(initial);
+    } catch (_) {
+      toast({ title: "Error", description: "Failed to load users", variant: "destructive" });
+    }
+  };
+
+  const handleRoleChange = async (userId: string, newRole: Role) => {
+    setPendingRoles(prev => ({ ...prev, [userId]: newRole }));
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ role: newRole }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setUsers(prev => prev.map(u => u._id === userId ? { ...u, role: newRole } : u));
+      toast({ title: "Role updated", description: `${data.user.email} → ${newRole}` });
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Failed to update role", variant: "destructive" });
+      await fetchUsers();
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    if (!confirm(`Delete user "${userName}"? This cannot be undone.`)) return;
+    try {
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setUsers(prev => prev.filter(u => u._id !== userId));
+      toast({ title: "User deleted", description: userName });
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Failed to delete user", variant: "destructive" });
+    }
+  };
 
    useEffect(() => {
     if (responses && responses.length > 0) {
@@ -518,7 +600,28 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-background">
       <div className="border-b bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+            <div className="flex gap-1">
+              <Button
+                variant={activeTab === "dashboard" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setActiveTab("dashboard")}
+              >
+                Dashboard
+              </Button>
+              {currentUser?.role === "superadmin" && (
+                <Button
+                  variant={activeTab === "users" ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => { setActiveTab("users"); fetchUsers(); }}
+                >
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  User Management
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleGoToVideos}>
               <Video className="mr-2 h-4 w-4" />
@@ -539,6 +642,85 @@ export default function AdminDashboard() {
 
 
 
+      {activeTab === "users" && currentUser?.role === "superadmin" && (
+        <div className="container mx-auto px-4 py-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5" />
+                User Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {users.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">No users found</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Joined</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map((user) => (
+                        <TableRow key={user._id}>
+                          <TableCell className="font-medium">
+                            {user.firstName} {user.lastName}
+                          </TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>
+                            {user.role === "superadmin" ? (
+                              <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                                <ShieldCheck className="h-4 w-4" /> superadmin
+                              </span>
+                            ) : (
+                              <Select
+                                value={pendingRoles[user._id] ?? (user.role as Role)}
+                                onValueChange={(val) => handleRoleChange(user._id, val as Role)}
+                              >
+                                <SelectTrigger className="w-36">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="user">user</SelectItem>
+                                  <SelectItem value="moderator">moderator</SelectItem>
+                                  <SelectItem value="admin">admin</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>
+                            {user.role !== "superadmin" && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => handleDeleteUser(user._id, `${user.firstName} ${user.lastName}`)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "dashboard" && (
       <div className="container mx-auto px-4 py-8">
         {/* Summary Card */}
         <div className="grid gap-6 mb-8">
@@ -1116,6 +1298,7 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
   );
 }

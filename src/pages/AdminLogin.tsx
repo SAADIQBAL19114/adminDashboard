@@ -10,11 +10,10 @@ import { Lock, Home, ArrowLeft } from "lucide-react";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // track theme by observing <html class="..."> for "dark"
   const [isDark, setIsDark] = useState(false);
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -30,30 +29,25 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      // TODO: Replace with actual API endpoint
       const response = await fetch("/api/admin/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ email, password }),
       });
+
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error("Invalid credentials");
+        throw new Error(data.message || "Invalid credentials");
       }
 
-      toast({
-        title: "Success",
-        description: "Logged in successfully",
-      });
-
+      toast({ title: "Success", description: `Welcome, ${data.user.firstName}!` });
       navigate("/admin/dashboard");
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Invalid username or password",
+        description: error.message || "Invalid email or password",
         variant: "destructive",
       });
     } finally {
@@ -63,7 +57,6 @@ export default function AdminLogin() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      {/* Home button (left) */}
       <div className="fixed top-4 left-4 z-50">
         <button
           type="button"
@@ -75,7 +68,6 @@ export default function AdminLogin() {
         </button>
       </div>
 
-      {/* Theme toggle */}
       <div className="fixed top-4 right-4 z-50">
         <div className="flex items-center gap-1 bg-card/60 dark:bg-card/70 px-2 py-0.5 rounded-full shadow-sm hover:scale-105 transition-transform h-7">
           <div className="w-6 h-6 flex items-center justify-center">
@@ -102,14 +94,14 @@ export default function AdminLogin() {
         <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="Enter username"
+                placeholder="admin@example.com"
               />
             </div>
             <div className="space-y-2">

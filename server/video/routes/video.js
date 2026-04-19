@@ -8,15 +8,19 @@ const {
   handleClientLog,
 } = require('../controllers/video');
 const { upload } = require('../utils/cloudinaryConfig');
+const { requireAuth, requireModerator } = require('../../middleware/auth');
 
 const router = express.Router();
 
-router.post('/', upload.single('video'), handleSaveVideoRecording);
-router.get('/', handleGetAllVideos);
-router.post('/log', handleClientLog);
-router.delete('/:id', handleDeleteVideo);
+// Any logged-in user can upload and log
+router.post('/',    requireAuth, upload.single('video'), handleSaveVideoRecording);
+router.post('/log', handleClientLog); // client error logging — no auth needed
 
-router.get('/export-csv', async (_req, res) => {
+// Moderator+ can view and delete videos
+router.get('/',    requireModerator, handleGetAllVideos);
+router.delete('/:id', requireModerator, handleDeleteVideo);
+
+router.get('/export-csv', requireModerator, async (_req, res) => {
   try {
     const videos = await Video.find({})
       .populate('userId', 'firstName lastName email')
@@ -39,18 +43,7 @@ router.get('/export-csv', async (_req, res) => {
       userId: v.userId ? v.userId._id.toString() : 'N/A',
     }));
 
-    const fields = [
-      '_id',
-      'status',
-      'serverNotification',
-      'cloudinaryUrl',
-      'duration',
-      'createdAt',
-      'createdBy',
-      'email',
-      'userId',
-    ];
-
+    const fields = ['_id', 'status', 'serverNotification', 'cloudinaryUrl', 'duration', 'createdAt', 'createdBy', 'email', 'userId'];
     const parser = new Parser({ fields });
     const csv = parser.parse(csvData);
 

@@ -1,0 +1,56 @@
+stages:
+  - install
+  - lint
+  - build
+
+default:
+  image: node:20-alpine
+  cache:
+    key:
+      files:
+        - package-lock.json
+        - server/package-lock.json
+    paths:
+      - node_modules/
+      - server/node_modules/
+
+# ── Install ───────────────────────────────────────────────────────────────────
+install:frontend:
+  stage: install
+  script:
+    - npm ci --ignore-scripts
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+install:backend:
+  stage: install
+  script:
+    - npm ci --prefix server
+  artifacts:
+    paths:
+      - server/node_modules/
+    expire_in: 1 hour
+
+# ── Lint ──────────────────────────────────────────────────────────────────────
+lint:frontend:
+  stage: lint
+  needs: [install:frontend]
+  script:
+    - npm run lint
+  allow_failure: false
+
+# ── Build ─────────────────────────────────────────────────────────────────────
+build:frontend:
+  stage: build
+  needs: [install:frontend, lint:frontend]
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
