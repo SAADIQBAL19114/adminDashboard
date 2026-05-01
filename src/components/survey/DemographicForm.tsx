@@ -47,7 +47,22 @@ const DATA_COOKIE = "demographicData";
 
 type ErrorMap = Partial<Record<keyof DemographicData, string>>;
 
+// Static fallback field config (used until API responds)
+const STATIC_FIELDS: Record<string, { label: string; options: { value: string; label: string }[] }> = {
+  email:     { label: 'Email Address',      options: [] },
+  residence: { label: 'Country of Residence', options: [] },
+  origin:    { label: 'Country of Origin',  options: [] },
+  gender:    { label: 'Gender',             options: [{ value:'male',label:'Male'},{value:'female',label:'Female'},{value:'non-binary',label:'Non-binary'},{value:'prefer-not-to-say',label:'Prefer not to say'}] },
+  age:       { label: 'Age',                options: [{ value:'18-24',label:'18-24'},{value:'25-34',label:'25-34'},{value:'35-44',label:'35-44'},{value:'45-54',label:'45-54'},{value:'55-64',label:'55-64'},{value:'65+',label:'65+'}] },
+  education: { label: 'Education Level',    options: [{ value:'elementary-school',label:'Elementary School'},{value:'high-school',label:'High School'},{value:'diploma-degree',label:'Diploma Degree'},{value:'bachelors',label:"Bachelor's Degree"},{value:'masters',label:"Master's Degree"},{value:'doctorate',label:'Doctorate'},{value:'higher-than-phd',label:'Higher than PhD'},{value:'other',label:'Other'}] },
+  marital:   { label: 'Marital Status',     options: [{ value:'single',label:'Single'},{value:'married',label:'Married'},{value:'committed',label:'Committed'},{value:'divorced',label:'Divorced'},{value:'widowed',label:'Widowed'}] },
+  children:  { label: 'Children',           options: [{ value:'none',label:'None'},{value:'1',label:'1'},{value:'2',label:'2'},{value:'3+',label:'3+'}] },
+  employed:  { label: 'Employment Status',  options: [{ value:'employed',label:'Employed'},{value:'unemployed',label:'Unemployed'},{value:'student',label:'Student'},{value:'retired',label:'Retired'}] },
+  license:   { label: "Driver's License",   options: [{ value:'yes',label:'Yes'},{value:'no',label:'No'}] },
+};
+
 export function DemographicForm({ data, onChange, onNext }: DemographicFormProps) {
+  const [fieldConfig, setFieldConfig] = useState(STATIC_FIELDS);
   const [showConsent, setShowConsent] = useState(false);
   const [hasConsent, setHasConsent] = useState(false);
   const [errors, setErrors] = useState<ErrorMap>({});
@@ -88,6 +103,25 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
   useEffect(() => {
     if (hasConsent) setCookie(DATA_COOKIE, data, { expires: 30 });
   }, [data, hasConsent]);
+
+  useEffect(() => {
+    fetch('/api/demographic-fields')
+      .then(r => r.ok ? r.json() : null)
+      .then((fields: any[]) => {
+        if (!Array.isArray(fields)) return;
+        const config = { ...STATIC_FIELDS };
+        fields.forEach(f => {
+          if (config[f.fieldId]) {
+            config[f.fieldId] = {
+              label: f.label,
+              options: f.options?.length ? f.options : config[f.fieldId].options,
+            };
+          }
+        });
+        setFieldConfig(config);
+      })
+      .catch(() => {});
+  }, []);
 
   // disable submit until every required field has a non-empty value
   const isComplete = useMemo(() => {
@@ -217,7 +251,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
         <div className="space-y-5">
           {/* Email */}
           <div className="space-y-2">
-            <Label htmlFor="email">Email Address *</Label>
+            <Label htmlFor="email">{fieldConfig.email.label} *</Label>
             <Input
               id="email"
               type="email"
@@ -237,7 +271,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
           {/* Residence + Origin */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="residence">Country of Residence *</Label>
+              <Label htmlFor="residence">{fieldConfig.residence.label} *</Label>
               <Select
                 value={data.residence}
                 onValueChange={(value) => handleFieldChange("residence", value)}
@@ -265,7 +299,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="origin">Country of Origin *</Label>
+              <Label htmlFor="origin">{fieldConfig.origin.label} *</Label>
               <Select
                 value={data.origin}
                 onValueChange={(value) => handleFieldChange("origin", value)}
@@ -296,7 +330,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
           {/* Gender + Age */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="gender">Gender *</Label>
+              <Label htmlFor="gender">{fieldConfig.gender.label} *</Label>
               <Select
                 value={data.gender}
                 onValueChange={(value) => handleFieldChange("gender", value)}
@@ -309,10 +343,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select gender" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="non-binary">Non-binary</SelectItem>
-                  <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                  {fieldConfig.gender.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("gender") && (
@@ -323,7 +356,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="age">Age *</Label>
+              <Label htmlFor="age">{fieldConfig.age.label} *</Label>
               <Select
                 value={data.age}
                 onValueChange={(value) => handleFieldChange("age", value)}
@@ -336,12 +369,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select age range" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="18-24">18-24</SelectItem>
-                  <SelectItem value="25-34">25-34</SelectItem>
-                  <SelectItem value="35-44">35-44</SelectItem>
-                  <SelectItem value="45-54">45-54</SelectItem>
-                  <SelectItem value="55-64">55-64</SelectItem>
-                  <SelectItem value="65+">65+</SelectItem>
+                  {fieldConfig.age.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("age") && (
@@ -354,7 +384,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
 
           {/* Education */}
           <div className="space-y-2">
-            <Label htmlFor="education">Education Level *</Label>
+            <Label htmlFor="education">{fieldConfig.education.label} *</Label>
             <Select
               value={data.education}
               onValueChange={(value) => handleFieldChange("education", value)}
@@ -367,14 +397,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                 <SelectValue placeholder="Select education level" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="elementary-school">Elementary School</SelectItem>
-                <SelectItem value="high-school">High School</SelectItem>
-                <SelectItem value="diploma-degree">Diploma Degree</SelectItem>
-                <SelectItem value="bachelors">Bachelor&apos;s Degree</SelectItem>
-                <SelectItem value="masters">Master&apos;s Degree</SelectItem>
-                <SelectItem value="doctorate">Doctorate</SelectItem>
-                <SelectItem value="higher-than-phd">Higher than PhD</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                {fieldConfig.education.options.map(o => (
+                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {errorMsg("education") && (
@@ -387,7 +412,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
           {/* Marital + Children */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="marital">Marital Status *</Label>
+              <Label htmlFor="marital">{fieldConfig.marital.label} *</Label>
               <Select
                 value={data.marital}
                 onValueChange={(value) => handleFieldChange("marital", value)}
@@ -400,11 +425,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="single">Single</SelectItem>
-                  <SelectItem value="married">Married</SelectItem>
-                  <SelectItem value="committed">Committed</SelectItem>
-                  <SelectItem value="divorced">Divorced</SelectItem>
-                  <SelectItem value="widowed">Widowed</SelectItem>
+                  {fieldConfig.marital.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("marital") && (
@@ -415,7 +438,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="children">Children *</Label>
+              <Label htmlFor="children">{fieldConfig.children.label} *</Label>
               <Select
                 value={data.children}
                 onValueChange={(value) => handleFieldChange("children", value)}
@@ -428,10 +451,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  <SelectItem value="1">1</SelectItem>
-                  <SelectItem value="2">2</SelectItem>
-                  <SelectItem value="3+">3+</SelectItem>
+                  {fieldConfig.children.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("children") && (
@@ -445,7 +467,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
           {/* Employed + License */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="employed">Employment Status *</Label>
+              <Label htmlFor="employed">{fieldConfig.employed.label} *</Label>
               <Select
                 value={data.employed}
                 onValueChange={(value) => handleFieldChange("employed", value)}
@@ -458,10 +480,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="employed">Employed</SelectItem>
-                  <SelectItem value="unemployed">Unemployed</SelectItem>
-                  <SelectItem value="student">Student</SelectItem>
-                  <SelectItem value="retired">Retired</SelectItem>
+                  {fieldConfig.employed.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("employed") && (
@@ -472,7 +493,7 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="license">Driver&apos;s License *</Label>
+              <Label htmlFor="license">{fieldConfig.license.label} *</Label>
               <Select
                 value={data.license}
                 onValueChange={(value) => handleFieldChange("license", value)}
@@ -485,8 +506,9 @@ export function DemographicForm({ data, onChange, onNext }: DemographicFormProps
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="yes">Yes</SelectItem>
-                  <SelectItem value="no">No</SelectItem>
+                  {fieldConfig.license.options.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               {errorMsg("license") && (

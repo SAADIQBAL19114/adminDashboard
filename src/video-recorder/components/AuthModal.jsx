@@ -164,8 +164,8 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess, showToast }) => {
                 className="btn-fetch"
                 style={{
                   padding: "12px",
-                  background: "#1f1f1f",
-                  color: "#e0e0e0",
+                  background: "var(--color-card-bg)",
+                  color: "var(--color-text)",
                 }}
               >
                 <option value="">Select Gender</option>

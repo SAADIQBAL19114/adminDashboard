@@ -77,4 +77,5 @@ const uploadToCloudinary = (filePath) =>
 module.exports = {
   upload,
   uploadToCloudinary,
+  cloudinary, // export configured instance for reuse elsewhere
 };

@@ -68,6 +68,10 @@ const handleLogin = async (req, res) => {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
+    if (user.role === 'admin') {
+      return res.status(403).json({ message: 'Please use the admin login page to sign in.' });
+    }
+
     req.session.userId    = user._id.toString();
     req.session.role      = user.role;
     req.session.email     = user.email;

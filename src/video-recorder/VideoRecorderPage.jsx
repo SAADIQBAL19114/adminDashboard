@@ -683,8 +683,8 @@ const App = () => {
                 zIndex: 2000, /* High z-index to sit on top of everything */
                 backgroundColor: "var(--color-card-bg)",
                 borderRadius: "12px",
-                boxShadow: "0 10px 40px rgba(0,0,0,0.8)",
-                border: "1px solid #333"
+                boxShadow: "0 10px 40px rgba(15, 23, 41, 0.15)",
+                border: "1px solid var(--color-border)"
               }}
             >
               <p style={{ margin: "0 0 10px 0", fontSize: "1.3rem", fontWeight: "bold", textAlign: "center" }}>
@@ -723,9 +723,9 @@ const App = () => {
                   fontSize: "1rem",
                   fontWeight: "600",
                   borderRadius: "8px",
-                  border: "1px solid #555",
+                  border: "1px solid var(--color-border)",
                   backgroundColor: "transparent",
-                  color: "#e0e0e0",
+                  color: "var(--color-text)",
                   cursor: "pointer"
                 }}
               >
@@ -771,24 +771,12 @@ const App = () => {
                 </div>
               )}
 
-              {/* Background Video */}
-              <video
-                className="background-video"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="auto"
-                poster="/bg-poster.png"
-              >
-                <source src="/bg.mp4" type="video/mp4" />
-              </video>
 
               <p className="main-quote">
                 In every crosswalk, your decisions shape your safety. Learn, predict, act.
               </p>
 
-              <h1 className="main-title glow">Video Recorder</h1>
+              <h1 className="main-title">Video Recorder</h1>
 
               <div className="btn-grp slide-up">
                 {/*Open Camera Button */}
@@ -802,8 +790,7 @@ const App = () => {
                       navigate("pending");
                     }
                   }}
-                  className="btn btn-fetch"
-                  style={{ border: '1px solid var(--color-accent-secondary)' }}
+                  className="btn btn-start"
                 >
                   Pending Videos
                 </button>
@@ -817,8 +804,7 @@ const App = () => {
                   onChange={handleTestUpload}
                 />
                 <button
-                  className="btn btn-fetch"
-                  style={{ backgroundColor: '#444', border: '1px solid #666' }}
+                  className="btn btn-start"
                   onClick={() => document.getElementById('test-upload-input').click()}
                 >
                   Upload Files

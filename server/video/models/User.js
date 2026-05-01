@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema({
   gender:    { type: String, required: true },
   role: {
     type: String,
-    enum: ['user', 'moderator', 'admin', 'superadmin'],
+    enum: ['user', 'moderator', 'admin'],
     default: 'user',
   },
   createdAt: { type: Date, default: Date.now },

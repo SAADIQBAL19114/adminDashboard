@@ -1,7 +1,6 @@
 const bcrypt = require('bcrypt');
 const User = require('../video/models/User');
-
-const ASSIGNABLE_ROLES = ['user', 'moderator', 'admin'];
+const log = require('../utils/activityLogger');
 
 const login = async (req, res) => {
   try {
@@ -11,17 +10,12 @@ const login = async (req, res) => {
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
+    if (!user) return res.status(401).json({ message: 'Invalid credentials' });
 
     const match = await bcrypt.compare(password, user.password);
-    if (!match) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
+    if (!match) return res.status(401).json({ message: 'Invalid credentials' });
 
-    // Only admin-level roles can access the admin dashboard
-    if (!['moderator', 'admin', 'superadmin'].includes(user.role)) {
+    if (!['admin', 'moderator'].includes(user.role)) {
       return res.status(403).json({ message: 'Access denied: insufficient permissions' });
     }
 
@@ -30,15 +24,11 @@ const login = async (req, res) => {
     req.session.email     = user.email;
     req.session.firstName = user.firstName;
 
+    log({ action: 'login', req, details: `${user.role} logged in` });
+
     return res.json({
       message: 'Login successful',
-      user: {
-        id: user._id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-      },
+      user: { id: user._id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role },
     });
   } catch (err) {
     console.error('Admin login error:', err);
@@ -47,6 +37,7 @@ const login = async (req, res) => {
 };
 
 const logout = (req, res) => {
+  log({ action: 'logout', req, details: 'logged out' });
   req.session.destroy((err) => {
     if (err) return res.status(500).json({ message: 'Logout failed' });
     res.clearCookie('connect.sid');
@@ -58,13 +49,7 @@ const getMe = async (req, res) => {
   try {
     const user = await User.findById(req.session.userId).select('-password');
     if (!user) return res.status(404).json({ message: 'User not found' });
-    return res.json({
-      id: user._id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      role: user.role,
-    });
+    return res.json({ id: user._id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role });
   } catch (err) {
     return res.status(500).json({ message: 'Server error' });
   }
@@ -84,19 +69,19 @@ const updateUserRole = async (req, res) => {
     const { id } = req.params;
     const { role } = req.body;
 
-    if (!ASSIGNABLE_ROLES.includes(role)) {
-      return res.status(400).json({ message: `Invalid role. Allowed: ${ASSIGNABLE_ROLES.join(', ')}` });
+    if (role !== 'moderator' && role !== 'user') {
+      return res.status(400).json({ message: 'Invalid role. Allowed: moderator, user' });
     }
 
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.role === 'admin') return res.status(403).json({ message: 'Cannot modify the admin account' });
 
-    if (user.role === 'superadmin') {
-      return res.status(403).json({ message: 'Cannot modify superadmin role' });
-    }
-
+    const prevRole = user.role;
     user.role = role;
     await user.save();
+
+    log({ action: 'update_role', req, details: `${user.email}: ${prevRole} → ${role}` });
 
     return res.json({
       message: 'Role updated successfully',
@@ -110,15 +95,13 @@ const updateUserRole = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
-
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-
-    if (user.role === 'superadmin') {
-      return res.status(403).json({ message: 'Cannot delete the superadmin account' });
-    }
+    if (user.role === 'admin') return res.status(403).json({ message: 'Cannot delete the admin account' });
 
     await User.findByIdAndDelete(id);
+    log({ action: 'delete_user', req, details: `deleted user ${user.email} (was ${user.role})` });
+
     return res.json({ message: 'User deleted successfully' });
   } catch (err) {
     return res.status(500).json({ message: 'Server error' });

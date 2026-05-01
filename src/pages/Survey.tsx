@@ -4,7 +4,7 @@ import { DemographicForm } from "@/components/survey/DemographicForm";
 import { ScenarioQuestion } from "@/components/survey/ScenarioQuestion";
 import { ProgressBar } from "@/components/survey/ProgressBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { DemographicData, ScenarioAnswers } from "@/types/survey";
+import { DemographicData, ScenarioAnswers, ScenarioQuestion as ScenarioQuestionType } from "@/types/survey";
 import { scenarioQuestions } from "@/data/surveyQuestions";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,27 @@ export default function Survey() {
     q12: "",
   });
 
-  const totalSteps = scenarioQuestions.length + 1; // +1 for demographic form
+  const [questions, setQuestions] = useState<ScenarioQuestionType[]>(scenarioQuestions);
+
+  useEffect(() => {
+    fetch('/api/questions')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setQuestions(data.map((q: ScenarioQuestionType & { qId?: string }) => ({
+            id: q.qId ?? q.id,
+            label: q.label,
+            image: q.image ?? undefined,
+            video: q.video ?? undefined,
+            videoDuration: q.videoDuration ?? undefined,
+            choices: q.choices,
+          })));
+        }
+      })
+      .catch(() => {}); // keep static fallback on error
+  }, []);
+
+  const totalSteps = questions.length + 1; // +1 for demographic form
 
   const handleDemographicChange = (field: keyof DemographicData, value: string) => {
     setDemographicData(prev => ({ ...prev, [field]: value }));
@@ -116,7 +136,7 @@ export default function Survey() {
     }
   };
 
-  const currentQuestion = scenarioQuestions[currentStep - 1];
+  const currentQuestion = questions[currentStep - 1];
 
   return (
     <div className="min-h-screen bg-background">
