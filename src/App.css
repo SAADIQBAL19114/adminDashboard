@@ -1,8 +1,9 @@
 #root {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 0;          /* pages manage their own padding; 2rem here caused horizontal overflow */
   text-align: center;
+  overflow-x: hidden;  /* belt-and-suspenders guard against horizontal scroll */
 }
 
 .logo {

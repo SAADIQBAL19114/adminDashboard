@@ -37,57 +37,43 @@ const Index = () => {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 pt-16 md:pt-24 pb-0">
-        <div className="text-center space-y-8 max-w-4xl mx-auto">
-          <h1 className="text-5xl md:text-7xl font-bold bg-gradient-primary bg-clip-text text-transparent leading-tight">
+      <div className="container mx-auto px-4 pt-12 md:pt-24 pb-0">
+        <div className="text-center space-y-6 md:space-y-8 max-w-4xl mx-auto">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold bg-gradient-primary bg-clip-text text-transparent leading-tight">
             Pedestrian Psychology Machine
           </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-base sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto px-2">
             Help us understand pedestrian behavior in various traffic scenarios to improve road safety.
           </p>
-          <div className="flex justify-center mt-8 gap-8">
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+
+          {/* Buttons — stack on mobile, side-by-side on sm+ */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center w-full pt-4 px-2">
             <Button
               size="lg"
               onClick={() => navigate("/survey")}
-              className="text-lg px-12 sm:px-16 w-full sm:w-auto md:w-72"
+              className="w-full sm:w-56 md:w-64 text-base"
             >
               Start Survey
             </Button>
-
-            {/* Admin button kept in the code for functionality but hidden from UI */}
+            <Button
+              size="lg"
+              onClick={() => navigate("/video-recorder")}
+              className="w-full sm:w-56 md:w-64 text-base"
+            >
+              Video Recorder
+            </Button>
+            {/* Admin Login — hidden from UI but kept for routing */}
             <Button
               size="lg"
               variant="outline"
               onClick={() => navigate("/admin/login")}
-              className="text-lg px-8 hidden"
+              className="hidden"
             >
               Admin Login
             </Button>
           </div>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
-<Button
-  size="lg"
-  onClick={() => navigate("/video-recorder")}
-  className="text-lg px-12 sm:px-16 w-full sm:w-auto md:w-72"
->
-  Video Recorder
-</Button>
 
-            {/* Admin button kept in the code for functionality but hidden from UI */}
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate("/admin/login")}
-              className="text-lg px-8 hidden"
-            >
-              Admin Login
-            </Button>
-          </div>
-          </div>
-          
-
-          <div className="grid md:grid-cols-3 gap-8 pt-16">
+          <div className="grid md:grid-cols-3 gap-6 md:gap-8 pt-10 md:pt-16">
             <div className="space-y-4 p-6 rounded-2xl bg-card shadow-sm">
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
                 <Users className="w-6 h-6 text-primary" />
