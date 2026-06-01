@@ -2,6 +2,7 @@ import localforage from "localforage";
 import PendingVideosPage from "./PendingVideosPage"; // Import new page
 localforage.config({ name: "VideoRecorder", storeName: "offline_videos" });
 import AuthModal from "./components/AuthModal";
+import SetPasswordModal from "./components/SetPasswordModal";
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import { Routes, Route, useNavigate } from "react-router-dom";
@@ -155,7 +156,8 @@ const App = () => {
   const [startButtonDisabled, setStartButtonDisabled] = useState(false);
 
 
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen]         = useState(false);
+  const [requiresPasswordReset, setRequiresPasswordReset] = useState(false);
 
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
@@ -827,9 +829,30 @@ const App = () => {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onAuthSuccess={(userData) => setUser(userData)}
+        onAuthSuccess={(userData) => {
+          setUser(userData);
+          if (userData.requiresPasswordReset) {
+            setRequiresPasswordReset(true);
+          }
+        }}
         showToast={showToast}
       />
+
+      {requiresPasswordReset && (
+        <SetPasswordModal
+          showToast={showToast}
+          onSuccess={() => {
+            setRequiresPasswordReset(false);
+            // Refresh user from server to pick up updated state
+            const stored = localStorage.getItem("user");
+            if (stored) {
+              const u = JSON.parse(stored);
+              setUser({ ...u, requiresPasswordReset: false });
+              localStorage.setItem("user", JSON.stringify({ ...u, requiresPasswordReset: false }));
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

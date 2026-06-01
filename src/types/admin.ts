@@ -7,6 +7,7 @@ export interface ManagedUser {
   email: string;
   role: string;
   createdAt: string;
+  requiresPasswordReset?: boolean;
 }
 
 export interface Question {

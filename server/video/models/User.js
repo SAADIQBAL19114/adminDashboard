@@ -12,6 +12,8 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'moderator', 'admin'],
     default: 'user',
   },
+  requiresPasswordReset: { type: Boolean, default: false },
+  tempPassword:          { type: String,  default: null },
   createdAt: { type: Date, default: Date.now },
 });
 

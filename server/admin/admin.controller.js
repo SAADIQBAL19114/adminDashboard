@@ -1,6 +1,8 @@
 const bcrypt = require('bcrypt');
-const User = require('../video/models/User');
-const log = require('../utils/activityLogger');
+const User   = require('../video/models/User');
+const log    = require('../utils/activityLogger');
+
+const SALT_ROUNDS = 10;
 
 const login = async (req, res) => {
   try {
@@ -108,4 +110,30 @@ const deleteUser = async (req, res) => {
   }
 };
 
-module.exports = { login, logout, getMe, getUsers, updateUserRole, deleteUser };
+const setTempPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tempPassword } = req.body;
+
+    if (!tempPassword || tempPassword.length < 6) {
+      return res.status(400).json({ message: 'Temporary password must be at least 6 characters' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.role === 'admin') return res.status(403).json({ message: 'Cannot reset admin password this way' });
+
+    user.tempPassword          = await bcrypt.hash(tempPassword, SALT_ROUNDS);
+    user.requiresPasswordReset = true;
+    await user.save();
+
+    log({ action: 'reset_password', req, details: `Set temporary password for ${user.email}` });
+
+    return res.json({ message: 'Temporary password set. Share it with the user.' });
+  } catch (err) {
+    console.error('setTempPassword error:', err);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = { login, logout, getMe, getUsers, updateUserRole, deleteUser, setTempPassword };

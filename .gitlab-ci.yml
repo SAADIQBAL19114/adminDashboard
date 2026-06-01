@@ -14,8 +14,16 @@ default:
       - node_modules/
       - server/node_modules/
 
+# Shared rules — all frontend jobs use the same conditions so
+# needs references are always resolvable.
+.frontend_rules:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'   # any branch push
+
 # ── Install ───────────────────────────────────────────────────────────────────
 install:frontend:
+  extends: .frontend_rules
   stage: install
   script:
     - npm ci --ignore-scripts
@@ -35,6 +43,7 @@ install:backend:
 
 # ── Lint ──────────────────────────────────────────────────────────────────────
 lint:frontend:
+  extends: .frontend_rules
   stage: lint
   needs: [install:frontend]
   script:
@@ -43,6 +52,7 @@ lint:frontend:
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 build:frontend:
+  extends: .frontend_rules
   stage: build
   needs: [install:frontend, lint:frontend]
   script:
@@ -51,6 +61,3 @@ build:frontend:
     paths:
       - dist/
     expire_in: 1 day
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

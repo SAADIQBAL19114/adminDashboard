@@ -10,7 +10,7 @@ import { ScrollText, ChevronLeft, ChevronRight } from "lucide-react";
 import { ActivityLog } from "@/types/admin";
 
 const ACTION_OPTIONS = [
-  "login", "logout", "update_role", "delete_user",
+  "login", "logout", "update_role", "delete_user", "reset_password",
   "update_question", "upload_media", "remove_media",
   "update_demographic_field", "delete_response", "bulk_delete_responses",
 ];

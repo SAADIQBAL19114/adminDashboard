@@ -57,7 +57,8 @@ app.use('/api/admin/logs',       logsRoutes);
 app.use('/api/video/videos',     videoRoutes);
 app.use('/api/video/users',      videoUserRoutes);
 
-app.get('/api/health',              (_req, res) => res.json({ status: 'OK', message: 'Server is running' }));
+app.get('/api/health',  (_req, res) => res.json({ status: 'OK', message: 'Server is running' }));
+app.get('/api/config',  (_req, res) => res.json({ adminEmail: process.env.ADMIN_EMAIL || '' }));
 app.get('/api/video/server-status', (_req, res) => res.json({ status: 'available' }));
 
 // ── Serve frontend (production) ───────────────────────────────────────────────

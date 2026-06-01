@@ -28,7 +28,6 @@ const handleSignup = async (req, res) => {
 
     await newUser.save();
 
-    // Set session so user is immediately logged in after signup
     req.session.userId    = newUser._id.toString();
     req.session.role      = newUser.role;
     req.session.email     = newUser.email;
@@ -42,6 +41,7 @@ const handleSignup = async (req, res) => {
         lastName: newUser.lastName,
         email: newUser.email,
         role: newUser.role,
+        requiresPasswordReset: false,
       },
     });
   } catch (error) {
@@ -59,12 +59,18 @@ const handleLogin = async (req, res) => {
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid email or password' });
+    if (!user) return res.status(400).json({ message: 'Invalid email or password' });
+
+    // Check against temp password first (if a reset is pending)
+    let matchedTemp = false;
+    if (user.requiresPasswordReset && user.tempPassword) {
+      matchedTemp = await bcrypt.compare(password, user.tempPassword);
     }
 
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) {
+    // Then check the normal password
+    const matchedNormal = await bcrypt.compare(password, user.password);
+
+    if (!matchedTemp && !matchedNormal) {
       return res.status(400).json({ message: 'Invalid email or password' });
     }
 
@@ -85,6 +91,7 @@ const handleLogin = async (req, res) => {
         lastName: user.lastName,
         email: user.email,
         role: user.role,
+        requiresPasswordReset: user.requiresPasswordReset || false,
       },
     });
   } catch (error) {
@@ -93,4 +100,46 @@ const handleLogin = async (req, res) => {
   }
 };
 
-module.exports = { handleSignup, handleLogin };
+const handleSetNewPassword = async (req, res) => {
+  try {
+    if (!req.session?.userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const { tempPassword, newPassword, confirmPassword } = req.body;
+
+    if (!tempPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ message: 'All fields are required' });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: 'New passwords do not match' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters' });
+    }
+
+    const user = await User.findById(req.session.userId);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    if (!user.requiresPasswordReset || !user.tempPassword) {
+      return res.status(400).json({ message: 'No password reset is pending for this account' });
+    }
+
+    const match = await bcrypt.compare(tempPassword, user.tempPassword);
+    if (!match) {
+      return res.status(400).json({ message: 'Incorrect temporary password' });
+    }
+
+    user.password             = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    user.tempPassword         = null;
+    user.requiresPasswordReset = false;
+    await user.save();
+
+    return res.json({ message: 'Password updated successfully' });
+  } catch (error) {
+    console.error('Set password error:', error);
+    return res.status(500).json({ message: 'Error updating password' });
+  }
+};
+
+module.exports = { handleSignup, handleLogin, handleSetNewPassword };
