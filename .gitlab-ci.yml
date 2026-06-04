@@ -9,21 +9,18 @@ default:
     key:
       files:
         - package-lock.json
-        - server/package-lock.json
     paths:
       - node_modules/
-      - server/node_modules/
 
-# Shared rules — all frontend jobs use the same conditions so
-# needs references are always resolvable.
-.frontend_rules:
+# All jobs share the same rules so needs references are always resolvable.
+.rules:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH'   # any branch push
+    - if: '$CI_COMMIT_BRANCH'
 
 # ── Install ───────────────────────────────────────────────────────────────────
 install:frontend:
-  extends: .frontend_rules
+  extends: .rules
   stage: install
   script:
     - npm ci --ignore-scripts
@@ -32,18 +29,9 @@ install:frontend:
       - node_modules/
     expire_in: 1 hour
 
-install:backend:
-  stage: install
-  script:
-    - npm ci --prefix server
-  artifacts:
-    paths:
-      - server/node_modules/
-    expire_in: 1 hour
-
 # ── Lint ──────────────────────────────────────────────────────────────────────
 lint:frontend:
-  extends: .frontend_rules
+  extends: .rules
   stage: lint
   needs: [install:frontend]
   script:
@@ -52,7 +40,7 @@ lint:frontend:
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 build:frontend:
-  extends: .frontend_rules
+  extends: .rules
   stage: build
   needs: [install:frontend, lint:frontend]
   script:
