@@ -18,6 +18,7 @@ const videoRoutes       = require('./video/routes/video');
 const videoUserRoutes   = require('./video/routes/user');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5001;
 const frontendDistPath = path.resolve(__dirname, '..', 'dist');
 
